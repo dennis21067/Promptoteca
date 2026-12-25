@@ -1,0 +1,42 @@
+name: Compilar Promptoteca (Windows)
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compilar
+        shell: cmd
+        run: call compilar.bat
+
+      - name: Prueba de guardado y lectura
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath .\dist\Promptoteca.exe -ArgumentList '--selftest' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "La autoprueba falló (código $($p.ExitCode))" }
+          Get-Item .\dist\Promptoteca.exe | Select-Object Name, Length
+          Get-FileHash .\dist\Promptoteca.exe -Algorithm SHA256 | Format-List
+
+      - name: Publicar artefacto
+        uses: actions/upload-artifact@v7
+        with:
+          name: Promptoteca-windows
+          path: dist/Promptoteca.exe
+          if-no-files-found: error
+
+      - name: Publicar Release (solo etiquetas v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$env:GITHUB_REF_NAME" dist/Promptoteca.exe --title "Promptoteca $env:GITHUB_REF_NAME" --generate-notes
