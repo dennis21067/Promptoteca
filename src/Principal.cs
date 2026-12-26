@@ -10,7 +10,7 @@ namespace Promptoteca
     class Principal : FormFondo
     {
         const string FCat = "_categorias.cfg", FIas = "_ias.cfg";
-        static readonly string Ajuste = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Promptoteca", "carpeta.txt");
+        static readonly string Ajuste = Path.Combine(Estilo.DirAjustes, "carpeta.txt");
 
         string carpeta;
         Registro actual;
@@ -24,6 +24,8 @@ namespace Promptoteca
         DateTimePicker fecha = new DateTimePicker();
         Label estado = new Label();
         LinkLabel enlaceCarpeta;
+        Dictionary<Control, Font> fuentes;
+        Size baseMinima;
 
         public Principal() : base("fondo.jpg")
         {
@@ -38,31 +40,38 @@ namespace Promptoteca
             raiz.Padding = new Padding(16, 10, 16, 8);
             raiz.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33));
             raiz.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 67));
-            raiz.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
+            raiz.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             raiz.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            raiz.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
+            raiz.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
             // Cabecera
-            TableLayoutPanel cab = Tabla(4, 1);
+            TableLayoutPanel cab = Tabla(3, 1);
             cab.Dock = DockStyle.Fill;
+            cab.AutoSize = true;
+            cab.Margin = new Padding(0, 0, 0, 4);
             cab.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 54));
             cab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             cab.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            cab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             PictureBox marca = Estilo.Imagen("marca.png", 0, 0, 46, 46);
             Label nombre = new Label();
             nombre.Text = "Promptoteca"; nombre.Font = Estilo.Titulo; nombre.AutoSize = true; nombre.Margin = new Padding(0, 4, 0, 0);
             FlowLayoutPanel enlaces = Flujo();
-            enlaces.Anchor = AnchorStyles.Right;
+            // Alineados a la derecha; con letra grande pasan a una segunda línea
+            enlaces.FlowDirection = FlowDirection.RightToLeft;
+            enlaces.WrapContents = true;
+            enlaces.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             enlaceCarpeta = Estilo.Enlace("Elegir carpeta…", delegate { ElegirCarpeta(); });
             enlaces.Controls.AddRange(new Control[] {
-                enlaceCarpeta,
-                Estilo.Enlace("Abrir carpeta", delegate { if (carpeta != null) Estilo.Abrir(carpeta); }),
-                Estilo.Enlace("Categorías", delegate { EditarCategorias(); }),
+                Estilo.Enlace("A+", delegate { CambiarLetra(10); }),
+                Estilo.Enlace("A−", delegate { CambiarLetra(-10); }),
+                Estilo.Enlace("Créditos", delegate { using (Creditos c = new Creditos()) c.ShowDialog(this); }),
                 Estilo.Enlace("Ayuda", delegate { using (Ayuda a = new Ayuda()) a.ShowDialog(this); }),
-                Estilo.Enlace("Créditos", delegate { using (Creditos c = new Creditos()) c.ShowDialog(this); }) });
-            foreach (Control c in enlaces.Controls) c.Margin = new Padding(8, 0, 8, 0);
-            cab.Controls.Add(marca, 0, 0); cab.Controls.Add(nombre, 1, 0); cab.Controls.Add(enlaces, 3, 0);
+                Estilo.Enlace("Modelos de IA", delegate { EditarIas(); }),
+                Estilo.Enlace("Categorías", delegate { EditarCategorias(); }),
+                Estilo.Enlace("Abrir carpeta", delegate { if (carpeta != null) Estilo.Abrir(carpeta); }),
+                enlaceCarpeta });
+            foreach (Control c in enlaces.Controls) c.Margin = new Padding(7, 4, 7, 4);
+            cab.Controls.Add(marca, 0, 0); cab.Controls.Add(nombre, 1, 0); cab.Controls.Add(enlaces, 2, 0);
             raiz.Controls.Add(cab, 0, 0); raiz.SetColumnSpan(cab, 2);
 
             // Biblioteca
@@ -78,8 +87,7 @@ namespace Promptoteca
             arbol.BorderStyle = BorderStyle.None;
             arbol.HideSelection = false;
             arbol.ShowNodeToolTips = true;
-            arbol.ItemHeight = Estilo.Texto.Height + 7;
-            arbol.ForeColor = Estilo.Tinta;
+                        arbol.ForeColor = Estilo.Tinta;
             arbol.BeforeSelect += delegate(object s, TreeViewCancelEventArgs e) { if (!cargando && e.Node.Tag != null && !PuedeDescartar()) e.Cancel = true; };
             arbol.AfterSelect += delegate(object s, TreeViewEventArgs e) { if (!cargando && e.Node.Tag != null) Mostrar((Registro)e.Node.Tag); };
             izq.Controls.Add(Rotulo("Buscar en la biblioteca"), 0, 0);
@@ -99,8 +107,8 @@ namespace Promptoteca
             fecha.CustomFormat = "dd/MM/yyyy  HH:mm";
             Poner(der, "IA consultada *", ia, 0, 0);
             Poner(der, "Modelo / versión", modelo, 1, 0);
-            Poner(der, "Fecha y hora del pedido", fecha, 2, 0);
-            Poner(der, "Categoría *", cat, 0, 2);
+            Poner(der, "Fecha del pedido", fecha, 2, 0);
+            Poner(der, "Categoría (opcional)", cat, 0, 2);
             Poner(der, "Título breve (opcional)", titulo, 1, 2);
             der.SetColumnSpan(titulo, 2); der.SetColumnSpan(der.GetControlFromPosition(1, 2), 2);
             Area(der, "Prompt *", prompt, 4);
@@ -140,6 +148,8 @@ namespace Promptoteca
             {
                 if (e.Control && e.KeyCode == Keys.S) Guardar();
                 else if (e.Control && e.KeyCode == Keys.N) Nuevo();
+                else if (e.Control && (e.KeyCode == Keys.Add || e.KeyCode == Keys.Oemplus)) CambiarLetra(10);
+                else if (e.Control && (e.KeyCode == Keys.Subtract || e.KeyCode == Keys.OemMinus)) CambiarLetra(-10);
                 else if (e.KeyCode == Keys.F5) Recargar();
                 else return;
                 e.SuppressKeyPress = true;
@@ -147,6 +157,9 @@ namespace Promptoteca
             FormClosing += delegate(object s, FormClosingEventArgs e) { if (!PuedeDescartar()) e.Cancel = true; };
             Estilo.Terminar(this);
 
+            baseMinima = MinimumSize;   // ya ajustada a los PPP de la pantalla
+            fuentes = Estilo.Fuentes(this);
+            AplicarLetra();
             Listas(Store.IasBase);
             Limpiar();
             try { if (File.Exists(Ajuste)) { string c = File.ReadAllText(Ajuste).Trim(); if (Directory.Exists(c)) AbrirCarpeta(c); } }
@@ -172,6 +185,25 @@ namespace Promptoteca
                 Pegar((TextBox)s);
                 e.SuppressKeyPress = true;
             }
+        }
+
+        void CambiarLetra(int paso)
+        {
+            Estilo.Zoom = Estilo.Zoom + paso;
+            AplicarLetra();
+            estado.Text = "Tamaño de letra: " + Estilo.Zoom + " %";
+        }
+
+        void AplicarLetra()
+        {
+            SuspendLayout();
+            Estilo.Letra(fuentes);
+            arbol.ItemHeight = arbol.Font.Height + 7;
+            // La ventana mínima crece con la letra, sin exceder la pantalla
+            float k = Math.Max(1f, Estilo.Zoom / 100f);
+            Rectangle area = Screen.FromControl(this).WorkingArea;
+            MinimumSize = new Size(Math.Min((int)(baseMinima.Width * k), area.Width), Math.Min((int)(baseMinima.Height * k), area.Height));
+            ResumeLayout(true);
         }
 
         static TableLayoutPanel Tabla(int cols, int filas)
@@ -273,6 +305,7 @@ namespace Promptoteca
             try
             {
                 categorias = Store.LeerLista(ruta, FCat, Store.CategoriasBase);
+                if (!categorias.Contains(Store.PorDefecto)) categorias.Add(Store.PorDefecto);
                 Listas(Store.LeerLista(ruta, FIas, Store.IasBase));
                 carpeta = ruta;
                 enlaceCarpeta.Text = "Cambiar carpeta…";
@@ -318,7 +351,6 @@ namespace Promptoteca
                 }
                 if (q.Length > 0 && n.Nodes.Count == 0) continue;
                 n.Text = g + "  (" + n.Nodes.Count + ")";
-                n.NodeFont = arbol.Font;
                 arbol.Nodes.Add(n);
                 n.Expand();
             }
@@ -350,6 +382,7 @@ namespace Promptoteca
             actual = null;
             arbol.SelectedNode = null;
             arbol.Tag = null;
+            cat.SelectedIndex = -1;
             modelo.Clear(); titulo.Clear(); prompt.Clear(); notas.Clear();
             fecha.Value = DateTime.Now;
             cargando = false;
@@ -375,9 +408,9 @@ namespace Promptoteca
         void Guardar()
         {
             string nombreIa = ia.Text.Trim();
-            if (prompt.Text.Trim().Length == 0 || nombreIa.Length == 0 || cat.SelectedItem == null)
+            if (prompt.Text.Trim().Length == 0 || nombreIa.Length == 0)
             {
-                MessageBox.Show(this, "Complete el prompt, la IA consultada y la categoría.", "Promptoteca");
+                MessageBox.Show(this, "Complete el prompt y la IA consultada.", "Promptoteca");
                 return;
             }
             if (carpeta == null && !ElegirCarpeta()) return;
@@ -406,7 +439,7 @@ namespace Promptoteca
                 cargando = true; fecha.Value = DateTime.Now; cargando = false;
             }
             r.IA = nombreIa; r.Modelo = modelo.Text.Trim(); r.Titulo = titulo.Text.Trim();
-            r.Categoria = (string)cat.SelectedItem;
+            r.Categoria = cat.SelectedItem == null ? Store.PorDefecto : (string)cat.SelectedItem;
             r.Fecha = fecha.Value;
             r.Prompt = prompt.Text; r.Notas = notas.Text;
             try
@@ -415,6 +448,7 @@ namespace Promptoteca
                 if (!ia.Items.Contains(r.IA)) { ia.Items.Add(r.IA); Store.GuardarLista(carpeta, FIas, Ias()); }
                 if (!File.Exists(Path.Combine(carpeta, FCat))) Store.GuardarLista(carpeta, FCat, categorias);
                 actual = r;
+                cargando = true; cat.SelectedItem = r.Categoria; cargando = false;
                 sucio = false;
                 fechaManual = false;
                 buscar.Clear();
@@ -424,35 +458,43 @@ namespace Promptoteca
             catch (Exception ex) { Error("No se pudo guardar.", ex); }
         }
 
-        void EditarCategorias()
+        void EditarCategorias() { EditarLista(categorias, FCat, true); }
+
+        void EditarIas() { EditarLista(null, FIas, false); }
+
+        void EditarLista(List<string> lista, string fichero, bool esCategoria)
         {
             if (carpeta == null && !ElegirCarpeta()) return;
             if (!PuedeDescartar()) return;
             Limpiar();
-            using (Categorias d = new Categorias(categorias, todos))
+            // ElegirCarpeta puede haber sustituido la lista de categorías
+            List<string> datos = esCategoria ? categorias : Ias();
+            using (EditorLista d = new EditorLista(datos, todos, esCategoria))
             {
-                d.Guardar = delegate { Store.GuardarLista(carpeta, FCat, categorias); };
+                d.Guardar = delegate { Store.GuardarLista(carpeta, fichero, datos); };
                 d.Carpeta = carpeta;
                 d.ShowDialog(this);
             }
-            Listas(Ias());
+            if (!esCategoria) { ia.Text = ""; Listas(datos); }
+            else Listas(Ias());
             Recargar();
         }
     }
 
-    class Categorias : Form
+    /// <summary>Añadir, renombrar y quitar categorías o modelos de IA.</summary>
+    class EditorLista : Form
     {
         public Action Guardar;
         public string Carpeta;
         ListBox lista = new ListBox();
         TextBox nombre = new TextBox();
-        List<string> cats;
+        List<string> items;
 
-        public Categorias(List<string> categorias, List<Registro> registros)
+        public EditorLista(List<string> datos, List<Registro> registros, bool esCategoria)
         {
-            cats = categorias;
+            items = datos;
             Estilo.Preparar(this, 380, 390);
-            Text = "Categorías";
+            Text = esCategoria ? "Categorías" : "Modelos de IA";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = ShowInTaskbar = false;
             lista.SetBounds(16, 16, 348, 270);
@@ -461,54 +503,78 @@ namespace Promptoteca
             Button add = Estilo.Boton("Añadir", true), ren = Estilo.Boton("Renombrar", false), del = Estilo.Boton("Quitar", false);
             add.SetBounds(16, 340, 108, 32); ren.SetBounds(136, 340, 108, 32); del.SetBounds(256, 340, 108, 32);
             lista.SelectedIndexChanged += delegate { if (lista.SelectedItem != null) nombre.Text = (string)lista.SelectedItem; };
-            add.Click += delegate { if (Valido()) { cats.Add(nombre.Text.Trim()); Aplicar(); nombre.Clear(); } };
+            add.Click += delegate { if (Valido(-1)) { items.Add(nombre.Text.Trim()); Aplicar(); nombre.Clear(); } };
             ren.Click += delegate
             {
                 int i = lista.SelectedIndex;
-                if (i < 0 || !Valido()) return;
-                string viejo = cats[i], nuevo = nombre.Text.Trim();
-                List<Registro> afectados = registros.FindAll(delegate(Registro r) { return r.Categoria == viejo; });
-                if (afectados.Count > 0 && MessageBox.Show(this, "Se actualizarán " + afectados.Count + " registros (quedarán marcados como modificados). ¿Continuar?",
-                        Text, MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                if (i < 0 || !Valido(i)) return;
+                string viejo = items[i], nuevo = nombre.Text.Trim();
+                if (viejo == nuevo) return;
+                if (esCategoria && viejo == Store.PorDefecto) { Aviso("«Otros» es la categoría por defecto y no puede renombrarse."); return; }
+                List<Registro> afectados = registros.FindAll(delegate(Registro r) { return (esCategoria ? r.Categoria : r.IA) == viejo; });
+                if (afectados.Count > 0)
+                {
+                    DialogResult d;
+                    if (esCategoria)
+                        d = MessageBox.Show(this, "Se actualizarán " + afectados.Count + " registros (quedarán marcados como modificados). ¿Continuar?",
+                            Text, MessageBoxButtons.OKCancel);
+                    else
+                        d = MessageBox.Show(this, "Hay " + afectados.Count + " registros con «" + viejo + "».\n\n" +
+                            "Sí: corregirlos también (solo si era una errata).\nNo: cambiar únicamente la lista y conservar el historial.",
+                            Text, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                    if (d == DialogResult.Cancel) return;
+                    if (d == DialogResult.No) afectados.Clear();
+                }
                 try
                 {
-                    foreach (Registro r in afectados) { r.Categoria = nuevo; Store.Guardar(Carpeta, r); }
-                    cats[i] = nuevo;
+                    foreach (Registro r in afectados)
+                    {
+                        if (esCategoria) r.Categoria = nuevo; else r.IA = nuevo;
+                        Store.Guardar(Carpeta, r);
+                    }
+                    items[i] = nuevo;
                     Aplicar();
                 }
-                catch (Exception ex) { MessageBox.Show(this, "No se completó el cambio.\n\n" + ex.Message, Text); }
+                catch (Exception ex) { Aviso("No se completó el cambio.\n\n" + ex.Message); }
             };
             del.Click += delegate
             {
                 int i = lista.SelectedIndex;
                 if (i < 0) return;
-                if (registros.Exists(delegate(Registro r) { return r.Categoria == cats[i]; }))
-                    MessageBox.Show(this, "La categoría tiene registros. Renómbrela o reasigne antes esos prompts.", Text);
-                else if (cats.Count == 1) MessageBox.Show(this, "Debe quedar al menos una categoría.", Text);
-                else { cats.RemoveAt(i); Aplicar(); nombre.Clear(); }
+                if (esCategoria && items[i] == Store.PorDefecto) Aviso("«Otros» es la categoría por defecto y no puede quitarse.");
+                else if (esCategoria && registros.Exists(delegate(Registro r) { return r.Categoria == items[i]; }))
+                    Aviso("La categoría tiene registros. Renómbrela o reasigne antes esos prompts.");
+                else if (items.Count == 1) Aviso("Debe quedar al menos un elemento.");
+                else { items.RemoveAt(i); Aplicar(); nombre.Clear(); }
             };
             Controls.AddRange(new Control[] { lista, nombre, add, ren, del });
             Rellenar();
             Estilo.Terminar(this);
         }
 
-        bool Valido()
+        void Aviso(string s) { MessageBox.Show(this, s, Text); }
+
+        // omitir: posición que se renombra (permite cambiar solo mayúsculas)
+        bool Valido(int omitir)
         {
             string n = nombre.Text.Trim();
-            return n.Length > 0 && !cats.Exists(delegate(string c) { return string.Equals(c, n, StringComparison.CurrentCultureIgnoreCase); });
+            if (n.Length == 0) return false;
+            for (int i = 0; i < items.Count; i++)
+                if (i != omitir && string.Equals(items[i], n, StringComparison.CurrentCultureIgnoreCase)) return false;
+            return true;
         }
 
         void Aplicar()
         {
             try { Guardar(); }
-            catch (Exception ex) { MessageBox.Show(this, ex.Message, Text); }
+            catch (Exception ex) { Aviso(ex.Message); }
             Rellenar();
         }
 
         void Rellenar()
         {
             lista.Items.Clear();
-            foreach (string c in cats) lista.Items.Add(c);
+            foreach (string c in items) lista.Items.Add(c);
         }
     }
 }

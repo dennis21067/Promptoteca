@@ -17,7 +17,7 @@ Un fichero `.txt` (UTF-8) por prompt, todos en la carpeta elegida:
 
 La cabecera contiene fecha, IA, modelo, categoría, título, sellos de guardado y modificación y, si procede, `VersionDe`.
 El nombre del fichero no cambia al editar o renombrar categorías; **la cabecera es la fuente autorizada**.
-Las listas de categorías e IA se guardan en `_categorias.cfg` e `_ias.cfg`, en la misma carpeta.
+Sin categoría elegida, el prompt se guarda en `Otros`. Las listas de categorías e IA (editables desde la app) se guardan en `_categorias.cfg` e `_ias.cfg`, en la misma carpeta.
 
 ## Alcance
 Registro documental, no prueba forense: los ficheros son editables fuera de la app.

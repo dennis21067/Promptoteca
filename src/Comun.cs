@@ -1,5 +1,7 @@
 // Promptoteca - estilo común, portada, créditos y ayuda
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -18,6 +20,69 @@ namespace Promptoteca
         public static readonly Font Texto = new Font("Segoe UI", 9.75f);
         public static readonly Font Negrita = new Font("Segoe UI Semibold", 9.75f);
         public static readonly Font Titulo = new Font("Segoe UI Light", 20f);
+
+        // --- Tamaño de letra (80 % a 160 %), recordado entre sesiones ---
+        public static readonly string DirAjustes = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Promptoteca");
+        static int zoom;
+        public static int Zoom
+        {
+            get
+            {
+                if (zoom == 0)
+                {
+                    zoom = 100;
+                    try
+                    {
+                        int v;
+                        string f = Path.Combine(DirAjustes, "letra.txt");
+                        if (File.Exists(f) && int.TryParse(File.ReadAllText(f).Trim(), out v)) zoom = Math.Max(80, Math.Min(160, v));
+                    }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+                return zoom;
+            }
+            set
+            {
+                zoom = Math.Max(80, Math.Min(160, value));
+                try { Directory.CreateDirectory(DirAjustes); File.WriteAllText(Path.Combine(DirAjustes, "letra.txt"), zoom.ToString()); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+
+        static void Recoger(Control c, Dictionary<Control, Font> d)
+        {
+            d[c] = c.Font;
+            foreach (Control h in c.Controls) Recoger(h, d);
+        }
+
+        /// <summary>Guarda las fuentes originales: deben recogerse todas antes de cambiar ninguna (se heredan).</summary>
+        public static Dictionary<Control, Font> Fuentes(Control raiz)
+        {
+            Dictionary<Control, Font> d = new Dictionary<Control, Font>();
+            Recoger(raiz, d);
+            return d;
+        }
+
+        public static void Letra(Dictionary<Control, Font> originales)
+        {
+            float k = Zoom / 100f;
+            foreach (KeyValuePair<Control, Font> p in originales)
+                p.Key.Font = new Font(p.Value.FontFamily, p.Value.Size * k, p.Value.Style);
+        }
+
+        /// <summary>Ventanas secundarias: escala a la vez letra y disposición.</summary>
+        public static void Ampliar(Form f)
+        {
+            if (Zoom == 100) return;
+            Dictionary<Control, Font> d = Fuentes(f);
+            float k = Zoom / 100f;
+            f.Scale(new SizeF(k, k));
+            Letra(d);
+            Rectangle a = Screen.PrimaryScreen.WorkingArea;
+            f.ClientSize = new Size(Math.Min(f.ClientSize.Width, a.Width - 40), Math.Min(f.ClientSize.Height, a.Height - 60));
+        }
 
         public static Image Recurso(string nombre)
         {
@@ -39,7 +104,12 @@ namespace Promptoteca
             catch (ArgumentException) { }
         }
 
-        public static void Terminar(Form f) { f.ResumeLayout(false); f.PerformLayout(); }
+        public static void Terminar(Form f)
+        {
+            f.ResumeLayout(false);
+            f.PerformLayout();
+            if (!(f is Principal)) Ampliar(f);
+        }
 
         public static Button Boton(string texto, bool principal)
         {
@@ -160,7 +230,7 @@ namespace Promptoteca
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = ShowInTaskbar = false;
             Controls.Add(Estilo.Imagen("marca.png", 182, 20, 96, 96));
-            Controls.Add(Estilo.Rotulo("Promptoteca 1.0", Estilo.Titulo, 0, 122, 460, 40));
+            Controls.Add(Estilo.Rotulo("Promptoteca 1.1", Estilo.Titulo, 0, 122, 460, 40));
             Controls.Add(Estilo.Rotulo("Desarrollador", Estilo.Texto, 0, 176, 460, 20));
             Controls.Add(Estilo.Rotulo("Dennis Denis Ávila", new Font("Segoe UI Semibold", 13f), 0, 198, 460, 26));
             Controls.Add(Estilo.Rotulo("Instituto Cubano de Biodiversidad", Estilo.Texto, 0, 226, 460, 20));
@@ -208,7 +278,7 @@ namespace Promptoteca
                 "El ICMJE exige declarar el uso de tecnologías asistidas por IA y describir cómo se emplearon. Compruebe siempre la política de la revista o institución.",
                 "",
                 "CÓMO USARLA",
-                "1. Elija la carpeta (arriba). 2. Ajuste las categorías. 3. Pegue el prompt, indique IA y categoría y pulse Guardar (Ctrl+S). Ctrl+N inicia uno nuevo; F5 relee la carpeta.",
+                "1. Elija la carpeta (arriba). 2. Ajuste las listas en «Categorías» y «Modelos de IA». 3. Pegue el prompt, indique la IA y pulse Guardar (Ctrl+S); si no elige categoría, se guarda en «Otros». Ctrl+N inicia uno nuevo; F5 relee la carpeta. A− / A+ (o Ctrl y −/+) cambian el tamaño de letra.",
                 "Al modificar un registro guardado, prefiera «nueva versión»: el original se conserva.",
                 "",
                 "LÍMITES Y PRECAUCIONES",

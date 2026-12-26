@@ -7,8 +7,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Promptoteca")]
 [assembly: AssemblyCompany("Instituto Cubano de Biodiversidad")]
 [assembly: AssemblyCopyright("Dennis Denis Ávila")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 [assembly: ComVisible(false)]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 

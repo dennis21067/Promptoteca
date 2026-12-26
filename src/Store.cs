@@ -36,6 +36,7 @@ namespace Promptoteca
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         public static readonly string[] CategoriasBase = { "Investigación", "Redacción científica", "Análisis de datos", "Proyectos y gestión", "Comunicación", "Otros" };
+        public const string PorDefecto = "Otros";
         public static readonly string[] IasBase = { "Claude", "ChatGPT", "Gemini", "Copilot", "DeepSeek", "Perplexity", "Qwen", "Kimi", "Grok" };
 
         static string Crlf(string s) { return (s ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", "\r\n"); }

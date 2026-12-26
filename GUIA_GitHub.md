@@ -32,3 +32,8 @@ Si publica la Release a mano desde la web, el paso automático fallará porque y
 
 ## Primera prueba en Windows
 Elija una carpeta, guarde un prompt con tildes, edítelo (nueva versión), renombre una categoría y abra Créditos y Ayuda.
+
+## Actualizar un repositorio que ya tiene la versión 1.0
+1. Descomprima el nuevo zip.
+2. **Add file → Upload files**, arrastre el contenido (sustituye los ficheros del mismo nombre) y confirme en `main`.
+3. En **Actions**, descargue el nuevo artefacto y reemplace el `.exe`. Sus prompts no se modifican.
