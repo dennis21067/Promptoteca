@@ -26,6 +26,7 @@ namespace Promptoteca
         LinkLabel enlaceCarpeta;
         Dictionary<Control, Font> fuentes;
         Size baseMinima;
+        Action colocarCabecera;
 
         public Principal() : base("fondo.jpg")
         {
@@ -44,22 +45,20 @@ namespace Promptoteca
             raiz.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             raiz.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-            // Cabecera
-            TableLayoutPanel cab = Tabla(3, 1);
-            cab.Dock = DockStyle.Fill;
-            cab.AutoSize = true;
+            // Cabecera: colocación explícita para que logotipo, título y menú compartan eje
+            Panel cab = new Panel();
+            cab.BackColor = Color.Transparent;
+            cab.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             cab.Margin = new Padding(0, 0, 0, 4);
-            cab.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 54));
-            cab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            cab.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            cab.Height = 48;
             PictureBox marca = Estilo.Imagen("marca.png", 0, 0, 46, 46);
             Label nombre = new Label();
-            nombre.Text = "Promptoteca"; nombre.Font = Estilo.Titulo; nombre.AutoSize = true; nombre.Margin = new Padding(0, 4, 0, 0);
+            nombre.Text = "Promptoteca"; nombre.Font = Estilo.Titulo; nombre.AutoSize = true; 
             FlowLayoutPanel enlaces = Flujo();
-            // Alineados a la derecha; con letra grande pasan a una segunda línea
+            // Alineados a la derecha; solo si no caben pasan a una segunda línea
+            enlaces.AutoSize = false;
             enlaces.FlowDirection = FlowDirection.RightToLeft;
             enlaces.WrapContents = true;
-            enlaces.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             enlaceCarpeta = Estilo.Enlace("Elegir carpeta…", delegate { ElegirCarpeta(); });
             enlaces.Controls.AddRange(new Control[] {
                 Estilo.Enlace("A+", delegate { CambiarLetra(10); }),
@@ -71,7 +70,20 @@ namespace Promptoteca
                 Estilo.Enlace("Abrir carpeta", delegate { if (carpeta != null) Estilo.Abrir(carpeta); }),
                 enlaceCarpeta });
             foreach (Control c in enlaces.Controls) c.Margin = new Padding(7, 4, 7, 4);
-            cab.Controls.Add(marca, 0, 0); cab.Controls.Add(nombre, 1, 0); cab.Controls.Add(enlaces, 2, 0);
+            cab.Controls.AddRange(new Control[] { marca, nombre, enlaces });
+            colocarCabecera = delegate
+            {
+                Size n = nombre.PreferredSize;
+                int hueco = marca.Width / 6;
+                int izquierda = marca.Width + hueco + n.Width + hueco;
+                Size m = enlaces.GetPreferredSize(new Size(Math.Max(1, cab.Width - izquierda), 0));
+                int alto = Math.Max(marca.Height, Math.Max(n.Height, m.Height));
+                marca.Location = new Point(0, (alto - marca.Height) / 2);
+                nombre.Location = new Point(marca.Width + hueco, (alto - n.Height) / 2);
+                enlaces.SetBounds(cab.Width - m.Width, (alto - m.Height) / 2, m.Width, m.Height);
+                if (cab.Height != alto) cab.Height = alto;
+            };
+            cab.Resize += delegate { colocarCabecera(); };
             raiz.Controls.Add(cab, 0, 0); raiz.SetColumnSpan(cab, 2);
 
             // Biblioteca
@@ -160,6 +172,7 @@ namespace Promptoteca
             baseMinima = MinimumSize;   // ya ajustada a los PPP de la pantalla
             fuentes = Estilo.Fuentes(this);
             AplicarLetra();
+            Load += delegate { colocarCabecera(); };
             Listas(Store.IasBase);
             Limpiar();
             try { if (File.Exists(Ajuste)) { string c = File.ReadAllText(Ajuste).Trim(); if (Directory.Exists(c)) AbrirCarpeta(c); } }
@@ -204,6 +217,7 @@ namespace Promptoteca
             Rectangle area = Screen.FromControl(this).WorkingArea;
             MinimumSize = new Size(Math.Min((int)(baseMinima.Width * k), area.Width), Math.Min((int)(baseMinima.Height * k), area.Height));
             ResumeLayout(true);
+            colocarCabecera();
         }
 
         static TableLayoutPanel Tabla(int cols, int filas)
